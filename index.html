@@ -1,0 +1,2498 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SUP'COM — Projet 5 : GeoAI Active Learning</title>
+  <style>
+    /* ==========================================================================
+       1. VARIABLES & DESIGN TOKENS (Palette institutionnelle SUP'COM)
+       ========================================================================== */
+    :root {
+      --navy-dark: #09172c;
+      --navy: #0f2544;
+      --navy-mid: #1a3a66;
+      --navy-soft: #eef2f7;
+
+      --red: #c81d25;
+      --red-dark: #9e141b;
+      --red-soft: #fdf2f3;
+      --red-border: #f3c4c7;
+
+      --bg-page: #f4f6fa;
+      --bg-surface: #ffffff;
+      --border: #d8e0eb;
+
+      --text-main: #132238;
+      --text-muted: #4d5f78;
+      --text-on-dark: #ffffff;
+      --text-on-dark-muted: #cbd5e1;
+
+      --success: #157347;
+      --success-soft: #e8f5ee;
+      --success-border: #b6dfc8;
+
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --amber-border: #f6d58e;
+
+      --info: #1d4ed8;
+      --info-soft: #eff6ff;
+      --info-border: #bfdbfe;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(9, 23, 44, 0.06);
+      --shadow-md: 0 6px 20px rgba(9, 23, 44, 0.09);
+      --transition: 0.2s ease;
+
+      --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4 {
+      margin-top: 0;
+      color: var(--navy);
+      line-height: 1.3;
+    }
+
+    p {
+      margin-top: 0;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--red);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* ==========================================================================
+       3. EN-TÊTE INSTITUTIONNEL TYPOGRAPHIQUE (SANS LOGO)
+       ========================================================================== */
+    .site-header {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 70%, var(--navy-mid) 100%);
+      color: var(--text-on-dark);
+      border-top: 4px solid var(--red);
+      padding: 2rem 0 1.75rem;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      padding-bottom: 1.2rem;
+      margin-bottom: 1.3rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .institution-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .institution-acronym {
+      font-size: clamp(1.85rem, 3vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      line-height: 1;
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--red);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.28rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    .institution-subtitle {
+      margin-top: 0.3rem;
+      font-size: 0.96rem;
+      color: var(--text-on-dark-muted);
+      font-weight: 400;
+    }
+
+    .btn-header-cta {
+      background-color: var(--red);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 0.72rem 1.25rem;
+      font-size: 0.92rem;
+      font-weight: 700;
+      transition: background-color var(--transition), transform var(--transition);
+    }
+
+    .btn-header-cta:hover {
+      background-color: var(--red-dark);
+      transform: translateY(-1px);
+    }
+
+    .hero-title {
+      color: #ffffff;
+      font-size: clamp(1.35rem, 2.4vw, 1.95rem);
+      font-weight: 700;
+      margin: 0 0 0.6rem;
+      max-width: 980px;
+    }
+
+    .hero-subtitle {
+      color: var(--text-on-dark-muted);
+      font-size: 0.98rem;
+      margin: 0 0 1.2rem;
+      max-width: 900px;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.25rem;
+      background-color: rgba(9, 23, 44, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1.15rem;
+      font-size: 0.88rem;
+    }
+
+    .meta-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.5rem;
+    }
+
+    .meta-item strong {
+      color: #ffd7da;
+      font-weight: 700;
+      margin-right: 0.35rem;
+    }
+
+    /* ==========================================================================
+       4. NAVIGATION PAR ONGLETS ACCESSIBLES
+       ========================================================================== */
+    .tabs-bar {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tablist {
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding-top: 0.35rem;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.9rem 1.2rem;
+      white-space: nowrap;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      transition: color var(--transition), background-color var(--transition), border-color var(--transition);
+    }
+
+    .tab-btn:hover {
+      color: var(--navy);
+      background-color: var(--navy-soft);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--red);
+      border-bottom-color: var(--red);
+    }
+
+    /* ==========================================================================
+       5. LAYOUT PRINCIPAL & CARTES
+       ========================================================================== */
+    main {
+      padding: 2rem 0 3.5rem;
+    }
+
+    .tab-panel[hidden] {
+      display: none;
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 1.22rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 1rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 2px solid var(--navy-soft);
+    }
+
+    .accent-bar {
+      display: inline-block;
+      width: 5px;
+      height: 1.2rem;
+      background-color: var(--red);
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .expected-box {
+      background: linear-gradient(90deg, var(--red-soft) 0%, #ffffff 100%);
+      border: 1px solid var(--red-border);
+      border-left: 5px solid var(--red);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .expected-box h3 {
+      color: var(--red-dark);
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.4rem;
+    }
+
+    .expected-box p {
+      margin: 0;
+      color: var(--navy-dark);
+      font-weight: 600;
+    }
+
+    .dataset-card {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--navy);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+    }
+
+    .dataset-card:nth-child(2) {
+      border-top-color: var(--red);
+    }
+
+    .dataset-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.2rem 0.58rem;
+      border-radius: 999px;
+      background-color: var(--navy-soft);
+      color: var(--navy);
+      margin-bottom: 0.45rem;
+    }
+
+    .dataset-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .dataset-card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    /* ==========================================================================
+       6. CYCLE INTERACTIF D'ACTIVE LEARNING (6 ÉTAPES)
+       ========================================================================== */
+    .cycle-wrapper {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+    }
+
+    .cycle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .cycle-node {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      background-color: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1rem;
+      transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition), background-color var(--transition);
+    }
+
+    .cycle-node:hover {
+      border-color: var(--navy-mid);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cycle-node[aria-pressed="true"] {
+      border-color: var(--red);
+      background-color: var(--red-soft);
+      box-shadow: 0 0 0 3px rgba(200, 29, 37, 0.14);
+    }
+
+    .cycle-node-top {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.45rem;
+    }
+
+    .cycle-step-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      background-color: var(--navy);
+      padding: 0.18rem 0.52rem;
+      border-radius: 999px;
+    }
+
+    .cycle-node[aria-pressed="true"] .cycle-step-badge {
+      background-color: var(--red);
+    }
+
+    .cycle-arrow {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .cycle-node-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--navy-dark);
+      margin-bottom: 0.25rem;
+    }
+
+    .cycle-node-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .cycle-loop-note {
+      margin-top: 0.9rem;
+      padding: 0.55rem 0.9rem;
+      background-color: var(--navy-soft);
+      border: 1px dashed var(--navy-mid);
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--navy);
+      text-align: center;
+    }
+
+    .cycle-detail {
+      margin-top: 1.15rem;
+      background-color: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--red);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.3rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cycle-detail h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1.06rem;
+      color: var(--navy-dark);
+    }
+
+    .io-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.85rem;
+    }
+
+    .io-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 0.9rem;
+      font-size: 0.88rem;
+    }
+
+    .io-box strong {
+      display: block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      margin-bottom: 0.2rem;
+    }
+
+    /* ==========================================================================
+       7. MÉTHODOLOGIE (8 ÉTAPES + FILTRES)
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .filter-btn {
+      background-color: var(--navy-soft);
+      color: var(--navy);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.45rem 0.95rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: all var(--transition);
+    }
+
+    .filter-btn:hover {
+      background-color: #dde5f0;
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background-color: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .method-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.8rem;
+    }
+
+    .method-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.95rem;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.15rem;
+    }
+
+    .method-item[hidden] {
+      display: none;
+    }
+
+    .method-num {
+      flex-shrink: 0;
+      width: 1.95rem;
+      height: 1.95rem;
+      border-radius: 50%;
+      background-color: var(--navy);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0.1rem;
+    }
+
+    .method-body {
+      flex: 1;
+    }
+
+    .method-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .method-top strong {
+      color: var(--navy-dark);
+      font-size: 0.98rem;
+    }
+
+    .phase-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.18rem 0.58rem;
+      border-radius: 999px;
+      background-color: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--navy);
+    }
+
+    .method-body p {
+      margin: 0;
+      font-size: 0.93rem;
+      color: var(--text-main);
+    }
+
+    /* ==========================================================================
+       8. ONGLET 2 : ÉCHÉANCES & TIMELINE
+       ========================================================================== */
+    .progress-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background-color: var(--navy-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--navy), var(--red));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-dates {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0 0 0 2rem;
+      position: relative;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 0.65rem;
+      top: 0.5rem;
+      bottom: 0.5rem;
+      width: 3px;
+      background-color: var(--border);
+    }
+
+    .timeline-item {
+      position: relative;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.05rem 1.2rem;
+      margin-bottom: 1rem;
+    }
+
+    .timeline-item.is-final {
+      background-color: var(--red-soft);
+      border-color: var(--red-border);
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: -1.8rem;
+      top: 1.25rem;
+      width: 0.95rem;
+      height: 0.95rem;
+      border-radius: 50%;
+      background-color: var(--navy);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 0 0 2px var(--navy);
+    }
+
+    .timeline-item.is-final .timeline-dot {
+      background-color: var(--red);
+      box-shadow: 0 0 0 2px var(--red);
+    }
+
+    .timeline-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .timeline-date {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .timeline-item.is-final .timeline-date {
+      color: var(--red-dark);
+    }
+
+    .status-badge {
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.2rem 0.62rem;
+      border-radius: 999px;
+    }
+
+    .status-done {
+      background-color: var(--success-soft);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
+
+    .status-next {
+      background-color: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    .status-upcoming {
+      background-color: var(--navy-soft);
+      color: var(--navy);
+      border: 1px solid var(--border);
+    }
+
+    .timeline-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--navy-dark);
+      margin-bottom: 0.25rem;
+    }
+
+    .timeline-desc {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .days-left {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--navy-mid);
+      margin-top: 0.35rem;
+    }
+
+    /* ==========================================================================
+       9. TABLEAUX, BARÈME & SIMULATEUR D'AUTO-ÉVALUATION
+       ========================================================================== */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #ffffff;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 0.85rem 0.95rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    thead th {
+      background-color: var(--navy);
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tfoot td {
+      background-color: var(--navy-soft);
+      font-weight: 700;
+      color: var(--navy-dark);
+      border-top: 2px solid var(--navy);
+      border-bottom: none;
+    }
+
+    .num-col {
+      text-align: center;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .bars-list {
+      display: grid;
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .bar-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+      font-size: 0.92rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .bar-row-pts {
+      font-weight: 700;
+      color: var(--red);
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      height: 10px;
+      background-color: var(--navy-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--navy), var(--red));
+      border-radius: 999px;
+    }
+
+    .sim-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      background-color: var(--navy-soft);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--navy);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.2rem;
+      margin-bottom: 1rem;
+    }
+
+    .sim-score {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--navy-dark);
+      font-family: var(--font-mono);
+    }
+
+    .sim-score span {
+      color: var(--red);
+    }
+
+    .rubric-cell {
+      padding: 0;
+    }
+
+    .rubric-btn {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 86px;
+      text-align: left;
+      background: transparent;
+      border: 2px solid transparent;
+      padding: 0.75rem 0.8rem;
+      color: var(--text-main);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      transition: background-color var(--transition), border-color var(--transition);
+    }
+
+    .rubric-btn:hover {
+      background-color: var(--navy-soft);
+    }
+
+    .rubric-btn[aria-pressed="true"] {
+      background-color: var(--success-soft);
+      border-color: var(--success);
+      color: var(--navy-dark);
+    }
+
+    .rubric-btn-pts {
+      display: inline-block;
+      margin-top: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--navy);
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+    }
+
+    .rubric-btn[aria-pressed="true"] .rubric-btn-pts {
+      background-color: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .lvl-0 { border-top: 3px solid var(--red); }
+    .lvl-1 { border-top: 3px solid var(--amber); }
+    .lvl-2 { border-top: 3px solid var(--info); }
+    .lvl-3 { border-top: 3px solid var(--success); }
+
+    .sim-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.9rem;
+    }
+
+    .sim-chip {
+      font-size: 0.8rem;
+      font-weight: 600;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.25rem 0.7rem;
+      color: var(--navy);
+    }
+
+    /* ==========================================================================
+       10. ONGLET 4 : DÉPÔT, COMPTE À REBOURS, NOMMAGE & CHECKLIST
+       ========================================================================== */
+    .countdown-box {
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 1.75rem 1.5rem;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    .countdown-box.is-closed {
+      background: linear-gradient(135deg, #5a0b10, var(--red-dark));
+    }
+
+    .countdown-pill {
+      display: inline-block;
+      padding: 0.28rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background-color: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      margin-bottom: 0.75rem;
+    }
+
+    .countdown-box.is-closed .countdown-pill {
+      background-color: #ffffff;
+      color: var(--red-dark);
+    }
+
+    .countdown-title {
+      color: #ffffff;
+      font-size: 1.25rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(70px, 130px));
+      justify-content: center;
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .cd-unit {
+      background-color: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 0.5rem;
+    }
+
+    .cd-value {
+      display: block;
+      font-size: clamp(1.6rem, 4vw, 2.35rem);
+      font-weight: 800;
+      font-family: var(--font-mono);
+      line-height: 1.1;
+    }
+
+    .cd-label {
+      display: block;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-on-dark-muted);
+      margin-top: 0.35rem;
+    }
+
+    .closed-alert {
+      background-color: #ffffff;
+      color: var(--red-dark);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.2rem;
+      max-width: 620px;
+      margin: 0 auto 0.85rem;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .closed-alert[hidden] {
+      display: none;
+    }
+
+    .countdown-note {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-on-dark-muted);
+    }
+
+    .url-display {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      word-break: break-all;
+      color: var(--navy-dark);
+      margin: 0.75rem 0 1rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--red);
+      color: #ffffff;
+      text-decoration: none;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 0.78rem 1.3rem;
+      font-size: 0.94rem;
+      font-weight: 700;
+      transition: background-color var(--transition);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--red-dark);
+    }
+
+    .btn-primary:disabled {
+      background-color: #94a3b8;
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--navy-soft);
+      color: var(--navy);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.74rem 1.15rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background-color var(--transition);
+    }
+
+    .btn-secondary:hover {
+      background-color: #dde5f0;
+    }
+
+    .warning-box {
+      background-color: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      border-left: 5px solid var(--red);
+      color: #7c2d12;
+      padding: 0.95rem 1.15rem;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-field label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 0.35rem;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.94rem;
+      color: var(--text-main);
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(15, 37, 68, 0.12);
+    }
+
+    .file-list {
+      display: grid;
+      gap: 0.65rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .file-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 0.95rem;
+    }
+
+    .file-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 0.15rem;
+    }
+
+    .file-code {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--navy-dark);
+      word-break: break-all;
+    }
+
+    .btn-copy-xs {
+      background-color: var(--navy);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 0.42rem 0.82rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .btn-copy-xs:hover {
+      background-color: var(--navy-mid);
+    }
+
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 0.95rem 0 0;
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.8rem 0.95rem;
+    }
+
+    .checklist-item.is-checked {
+      background-color: var(--success-soft);
+      border-color: var(--success-border);
+    }
+
+    .checklist-item input[type="checkbox"] {
+      width: 1.15rem;
+      height: 1.15rem;
+      margin-top: 0.18rem;
+      accent-color: var(--success);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .checklist-item label {
+      flex: 1;
+      cursor: pointer;
+      font-size: 0.93rem;
+    }
+
+    .checklist-item.is-checked label {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .checklist-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .subtle-note {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin: 0.85rem 0 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background-color: var(--navy-dark);
+      color: #ffffff;
+      border-left: 4px solid var(--red);
+      padding: 0.78rem 1.15rem;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      padding: 1.4rem 0;
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .cycle-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .cycle-grid {
+        grid-template-columns: 1fr;
+      }
+      .countdown-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .card {
+        padding: 1.15rem;
+      }
+      .site-header {
+        padding: 1.5rem 0 1.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- En-tête institutionnel purement typographique (sans logo) -->
+  <header class="site-header" id="site-header"></header>
+
+  <!-- Barre d'onglets accessibles -->
+  <nav class="tabs-bar" aria-label="Navigation du projet">
+    <div class="container">
+      <div class="tablist" role="tablist" id="tablist"></div>
+    </div>
+  </nav>
+
+  <!-- Contenu principal -->
+  <main class="container">
+    <section id="panel-presentation" class="tab-panel" role="tabpanel" aria-labelledby="tab-presentation"></section>
+    <section id="panel-echeances" class="tab-panel" role="tabpanel" aria-labelledby="tab-echeances" hidden></section>
+    <section id="panel-bareme" class="tab-panel" role="tabpanel" aria-labelledby="tab-bareme" hidden></section>
+    <section id="panel-depot" class="tab-panel" role="tabpanel" aria-labelledby="tab-depot" hidden></section>
+  </main>
+
+  <!-- Pied de page sobre -->
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <!-- Notification toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       CONFIGURATION CENTRALISÉE UNIQUE (Aucune propriété de logo)
+       ========================================================================== */
+    const CONFIG = {
+      institution: "SUP'COM",
+      institutionSubtitle: "École Supérieure des Communications de Tunis",
+      level: "2ème Année Ingénieur",
+      projectCode: "P5",
+      title: "Projet 5 : GeoAI Active Learning, système intelligent de sélection automatique des images satellitaires à annoter par modèles System One",
+      shortTitle: "GeoAI Active Learning — System One",
+      headerSubtitle: "Optimisation de l'annotation et de la classification d'images satellitaires (EuroSAT & BigEarthNet) pilotée par les modèles de décision Jev et Laya.",
+      startDate: "2026-12-29T09:00:00+01:00",
+      deadlineISO: "2027-05-29T23:59:59+01:00",
+      deadlineLabel: "Avant le 30 mai 2027 (clôture le 29 mai 2027 à 23h59, heure de Tunis)",
+      depositUrl: "https://drive.google.com/drive/folders/1AFfN3wis_ZRbmnUIjiR0MR6z5OcBNccf",
+      context: "L'entraînement des modèles de Deep Learning pour l'analyse d'images satellitaires nécessite généralement de grandes quantités de données annotées. Cependant, la constitution de ces bases représente un processus coûteux et chronophage, particulièrement lorsqu'une expertise en télédétection est nécessaire. Les techniques d'Active Learning permettent de réduire cet effort en sélectionnant les observations les plus informatives pour l'apprentissage. L'émergence des modèles de décision System One offre de nouvelles perspectives pour automatiser cette sélection en combinant les caractéristiques visuelles, l'incertitude des prédictions et la diversité des données.",
+      objective: "Concevoir un système GeoAI intelligent capable de sélectionner automatiquement les images satellitaires les plus pertinentes à annoter afin d'améliorer les performances d'un modèle de classification avec un minimum de données étiquetées. Le projet vise à intégrer les modèles System One, notamment Jev et Laya, comme moteurs de décision pour identifier les images prioritaires et optimiser progressivement le processus d'apprentissage.",
+      expectedResult: "Une plateforme GeoAI d'annotation intelligente capable de réduire les besoins en annotation manuelle et d'améliorer l'efficacité de l'entraînement des modèles de vision satellitaire.",
+      datasets: [
+        {
+          name: "EuroSAT",
+          tag: "Ensemble initial & pool masqué",
+          description: "Utilisation pour la constitution d'un ensemble initial réduit annoté et d'un pool d'images à étiquettes temporairement masquées (classification d'occupation du sol)."
+        },
+        {
+          name: "BigEarthNet",
+          tag: "Passage à l'échelle & complexité",
+          description: "Exploitation d'un volume plus riche et complexe d'images satellitaires pour évaluer le passage à l'échelle et le gain d'efficacité de l'annotation."
+        }
+      ],
+      activeLearningCycle: [
+        {
+          step: 1,
+          title: "Pool initial & pool masqué",
+          hint: "EuroSAT & BigEarthNet",
+          role: "Constituer un petit jeu initial étiqueté et un vaste pool d'images dont les étiquettes sont temporairement masquées.",
+          inputs: "Datasets EuroSAT et BigEarthNet bruts et stratifiés.",
+          outputs: "Sous-ensemble annoté initial (L₀) et pool candidat non annoté (U₀)."
+        },
+        {
+          step: 2,
+          title: "Classificateur DINOv2 / ViT",
+          hint: "Modèle de référence",
+          role: "Entraîner ou adapter un classificateur d'images satellitaires sur l'ensemble annoté courant et inférer sur le pool masqué.",
+          inputs: "Ensemble annoté courant (Lₜ) et images du pool (Uₜ).",
+          outputs: "Probabilités de classes et embeddings visuels pour chaque image."
+        },
+        {
+          step: 3,
+          title: "Indicateurs d'incertitude",
+          hint: "Entropie, Marge, Diversité",
+          role: "Quantifier la valeur informative de chaque observation candidate à partir des prédictions et des représentations.",
+          inputs: "Probabilités prédites et vecteurs caractéristiques (embeddings).",
+          outputs: "Scores d'entropie, de marge de classification et de diversité visuelle."
+        },
+        {
+          step: 4,
+          title: "Moteurs System One",
+          hint: "Jev & Laya",
+          role: "Arbitrer automatiquement la sélection des images les plus pertinentes à annoter selon des critères de décision combinés.",
+          inputs: "Indicateurs (entropie, marge, diversité) et règles/budget d'itération.",
+          outputs: "Scores de priorité et décisions de sélection structurées."
+        },
+        {
+          step: 5,
+          title: "Sélection & Annotation",
+          hint: "Lot prioritaire",
+          role: "Extraire le lot d'images prioritaires, révéler leurs étiquettes (simulation d'annotation) et les ajouter au jeu étiqueté.",
+          inputs: "Liste des images priorisées par Jev et Laya.",
+          outputs: "Nouveau lot annoté transféré de Uₜ vers Lₜ₊₁."
+        },
+        {
+          step: 6,
+          title: "Réentraînement itératif",
+          hint: "Suivi des courbes",
+          role: "Réentraîner le classificateur sur le jeu enrichi, journaliser les métriques et répéter jusqu'au budget cible.",
+          inputs: "Ensemble étiqueté mis à jour (Lₜ₊₁) et jeu de test fixe.",
+          outputs: "Modèle mis à jour, courbes précision/annotations et temps de décision."
+        }
+      ],
+      comparisonStrategies: [
+        {
+          strategy: "System One (Jev & Laya)",
+          signal: "Combinaison des caractéristiques visuelles, de l'incertitude et de la diversité",
+          role: "Approche proposée"
+        },
+        {
+          strategy: "Échantillonnage aléatoire (Random Sampling)",
+          signal: "Tirage uniforme sans critère d'information",
+          role: "Baseline"
+        },
+        {
+          strategy: "Uncertainty Sampling (entropie / marge)",
+          signal: "Entropie des prédictions ou marge de classification",
+          role: "Stratégie classique"
+        },
+        {
+          strategy: "Sélection fondée sur la diversité",
+          signal: "Distance / couverture dans l'espace des représentations visuelles",
+          role: "Stratégie classique"
+        }
+      ],
+      methodologyPhases: [
+        { id: "all", label: "Toutes (8)" },
+        { id: "data_model", label: "Données & Modèle" },
+        { id: "uncertainty_s1", label: "Incertitude & System One" },
+        { id: "loop_eval", label: "Boucle & Évaluation" },
+        { id: "interface", label: "Interface" }
+      ],
+      methodology: [
+        {
+          num: 1,
+          phase: "data_model",
+          phaseLabel: "Données & Modèle",
+          title: "Préparation des données",
+          detail: "Exploiter EuroSAT et BigEarthNet en constituant un ensemble initial réduit d'images annotées et un ensemble d'images dont les étiquettes seront temporairement masquées."
+        },
+        {
+          num: 2,
+          phase: "data_model",
+          phaseLabel: "Données & Modèle",
+          title: "Développement du modèle de référence",
+          detail: "Entraîner un classificateur d'images satellitaires utilisant DINOv2 ou un Vision Transformer."
+        },
+        {
+          num: 3,
+          phase: "uncertainty_s1",
+          phaseLabel: "Incertitude & System One",
+          title: "Estimation de l'incertitude",
+          detail: "Calculer des indicateurs tels que l'entropie des prédictions, la marge de classification et la diversité des représentations visuelles."
+        },
+        {
+          num: 4,
+          phase: "uncertainty_s1",
+          phaseLabel: "Incertitude & System One",
+          title: "Intégration des modèles System One",
+          detail: "Utiliser Jev et Laya pour sélectionner les images à annoter à partir des indicateurs calculés et de critères de décision définis."
+        },
+        {
+          num: 5,
+          phase: "loop_eval",
+          phaseLabel: "Boucle & Évaluation",
+          title: "Mise en œuvre de l'Active Learning",
+          detail: "Organiser un processus itératif de sélection, d'annotation et de réentraînement du modèle de classification."
+        },
+        {
+          num: 6,
+          phase: "loop_eval",
+          phaseLabel: "Boucle & Évaluation",
+          title: "Comparaison expérimentale",
+          detail: "Comparer la sélection System One avec les stratégies classiques, notamment l'échantillonnage aléatoire, l'Uncertainty Sampling et la sélection fondée sur la diversité."
+        },
+        {
+          num: 7,
+          phase: "loop_eval",
+          phaseLabel: "Boucle & Évaluation",
+          title: "Évaluation",
+          detail: "Mesurer la précision du modèle en fonction du nombre d'images annotées, le gain d'efficacité de l'annotation et le temps de décision."
+        },
+        {
+          num: 8,
+          phase: "interface",
+          phaseLabel: "Interface",
+          title: "Développement d'une interface",
+          detail: "Réaliser une application permettant de visualiser les images sélectionnées, leur priorité et l'évolution des performances du modèle."
+        }
+      ],
+      milestones: [
+        {
+          id: "j1",
+          dateISO: "2027-01-31T23:59:59+01:00",
+          displayDate: "31 janvier 2027",
+          title: "Jalon 1 — Données & Baseline DINOv2 / ViT",
+          description: "Préparation EuroSAT / BigEarthNet (split initial annoté + pool masqué) & baseline DINOv2 / ViT."
+        },
+        {
+          id: "j2",
+          dateISO: "2027-02-28T23:59:59+01:00",
+          displayDate: "28 février 2027",
+          title: "Jalon 2 — Incertitude & Prototype System One",
+          description: "Calcul d'entropie, de marge et de diversité visuelle ; prototype d'intégration de Jev et Laya."
+        },
+        {
+          id: "j3",
+          dateISO: "2027-03-31T23:59:59+01:00",
+          displayDate: "31 mars 2027",
+          title: "Jalon 3 — Boucle itérative d'Active Learning",
+          description: "Boucle itérative d'Active Learning fonctionnelle et journalisation des priorités de sélection."
+        },
+        {
+          id: "j4",
+          dateISO: "2027-04-30T23:59:59+01:00",
+          displayDate: "30 avril 2027",
+          title: "Jalon 4 — Comparaison expérimentale complète",
+          description: "Comparaison expérimentale complète (Random, Uncertainty, Diversité vs System One), courbes précision/annotations et mesure du temps de décision."
+        },
+        {
+          id: "j5",
+          dateISO: "2027-05-29T23:59:59+01:00",
+          displayDate: "29 mai 2027 à 23h59 — avant le 30 mai 2027",
+          title: "Jalon 5 — Rendu final sur Google Drive",
+          isFinal: true,
+          description: "Interface de visualisation finalisée, rapport technique, démonstration et dépôt complet sur Google Drive."
+        }
+      ],
+      rubricLevels: [
+        { id: "insuffisant", label: "Insuffisant (0–25%)", ratio: 0.25 },
+        { id: "satisfaisant", label: "Satisfaisant (50%)", ratio: 0.50 },
+        { id: "bien", label: "Bien (75%)", ratio: 0.75 },
+        { id: "excellent", label: "Excellent (100%)", ratio: 1.00 }
+      ],
+      gradingCriteria: [
+        {
+          id: "c1",
+          label: "Données (EuroSAT, BigEarthNet) & modèle de référence (DINOv2 / ViT)",
+          points: 4,
+          descriptors: {
+            insuffisant: "Splits incomplets ou fuites de données ; classificateur DINOv2 / ViT non fonctionnel.",
+            satisfaisant: "EuroSAT préparé avec séparation initiale/masquée basique et modèle de référence opérationnel.",
+            bien: "EuroSAT et BigEarthNet structurés rigoureusement ; baseline DINOv2 / ViT reproductible et bien évaluée.",
+            excellent: "Pipeline de données exemplaire, gestion propre du passage à l'échelle et baseline optimisée."
+          }
+        },
+        {
+          id: "c2",
+          label: "Estimation d'incertitude & intégration System One (Jev et Laya)",
+          points: 5,
+          descriptors: {
+            insuffisant: "Indicateurs absents ou erronés ; Jev et Laya non intégrés dans la prise de décision.",
+            satisfaisant: "Calcul partiel (entropie seule) ou intégration simplifiée d'un moteur System One.",
+            bien: "Entropie, marge et diversité correctement calculés ; sélection pilotée de manière cohérente par Jev et Laya.",
+            excellent: "Combinaison fine des indicateurs visuels/incertitude/diversité et arbitrage System One (Jev & Laya) rigoureux."
+          }
+        },
+        {
+          id: "c3",
+          label: "Boucle d'Active Learning & comparaison expérimentale (4 stratégies)",
+          points: 5,
+          descriptors: {
+            insuffisant: "Boucle itérative non opérationnelle ou absence de comparaison avec les stratégies classiques.",
+            satisfaisant: "Boucle fonctionnelle mais comparaison limitée à une seule baseline (ex. Random).",
+            bien: "Cycle itératif stable et comparaison claire de System One face à Random, Uncertainty et Diversité.",
+            excellent: "Expérimentation complète sur plusieurs itérations/budgets avec protocole rigoureux et résultats reproductibles."
+          }
+        },
+        {
+          id: "c4",
+          label: "Évaluation des métriques (précision vs budget, gain d'efficacité, temps de décision)",
+          points: 3,
+          descriptors: {
+            insuffisant: "Métriques absentes ou non chiffrées sans courbes d'évolution.",
+            satisfaisant: "Courbe de précision basique mais absence de mesure du gain d'efficacité ou du temps de décision.",
+            bien: "Précision selon le budget d'annotation, gain d'efficacité et temps de décision correctement mesurés.",
+            excellent: "Analyse critique approfondie des courbes, compromis précision/coût/latence clairement quantifié."
+          }
+        },
+        {
+          id: "c5",
+          label: "Interface interactive, reproductibilité & qualité du rapport/démonstration",
+          points: 3,
+          descriptors: {
+            insuffisant: "Interface absente ou livrables incomplets ; code difficilement reproductible.",
+            satisfaisant: "Interface minimale et rapport couvrant l'essentiel avec une documentation perfectible.",
+            bien: "Interface claire (images, priorités, courbes), README reproductible et rapport bien structuré.",
+            excellent: "Interface fluide et soignée, code modulaire 100 % reproductible, rapport et démo de qualité académique."
+          }
+        }
+      ],
+      namingPrefix: "SUPCOM_2ING_P5",
+      deliverableTypes: [
+        { label: "Rapport technique (PDF)", suffix: "Rapport.pdf" },
+        { label: "Code Active Learning (ZIP)", suffix: "Code_AL.zip" },
+        { label: "Résultats & courbes CSV (ZIP)", suffix: "Resultats_CSV.zip" },
+        { label: "Support de présentation (PDF)", suffix: "Slides.pdf" },
+        { label: "Vidéo de démonstration (MP4)", suffix: "Demo.mp4" }
+      ],
+      checklist: [
+        { id: "p5-chk-1", text: "Ensembles initial annoté et pool masqué clairement séparés et documentés (EuroSAT & BigEarthNet)." },
+        { id: "p5-chk-2", text: "Classificateur de référence (DINOv2 ou ViT) entraîné et reproductible (README + environnement)." },
+        { id: "p5-chk-3", text: "Indicateurs d'incertitude (entropie, marge, diversité) calculés et vérifiés." },
+        { id: "p5-chk-4", text: "Sélection System One via Jev et Laya intégrée dans la boucle itérative d'Active Learning." },
+        { id: "p5-chk-5", text: "Comparaison expérimentale complète face à Random, Uncertainty Sampling et Diversité." },
+        { id: "p5-chk-6", text: "Courbes précision / nombre d'images annotées, gain d'efficacité et temps de décision exportés." },
+        { id: "p5-chk-7", text: "Interface fonctionnelle testée et livrables nommés selon la convention avant dépôt sur Google Drive." }
+      ]
+    };
+
+    const TABS = [
+      { id: "presentation", label: "Présentation" },
+      { id: "echeances", label: "Échéances" },
+      { id: "bareme", label: "Barème et Grille" },
+      { id: "depot", label: "Dépôt et Compte à rebours" }
+    ];
+
+    const CHECKLIST_STORAGE_KEY = "supcom_2ing_p5_al_checklist_v1";
+
+    /* ==========================================================================
+       UTILITAIRES
+       ========================================================================== */
+    function escapeHtml(val) {
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__p5ToastTimer);
+      window.__p5ToastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+    }
+
+    function copyToClipboard(text, message) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(message || "Copié dans le presse-papiers.");
+        }).catch(() => fallbackCopy(text, message));
+      } else {
+        fallbackCopy(text, message);
+      }
+    }
+
+    function fallbackCopy(text, message) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(message || "Copié dans le presse-papiers.");
+      } catch (err) {
+        showToast("Copie automatique indisponible.");
+      }
+    }
+
+    function sanitizeToken(raw, fallback) {
+      const cleaned = String(raw || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9_-]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+      return cleaned || fallback;
+    }
+
+    function sanitizeDepositUrl(raw) {
+      if (typeof raw !== "string") return "";
+      const trimmed = raw.trim();
+      if (!trimmed) return "";
+      try {
+        const url = new URL(trimmed);
+        return (url.protocol === "http:" || url.protocol === "https:") ? trimmed : "";
+      } catch (err) {
+        return "";
+      }
+    }
+
+    function formatScore(val) {
+      const rounded = Math.round(val * 100) / 100;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(".", ",");
+    }
+
+    /* ==========================================================================
+       EN-TÊTE, ONGLETS (CLAVIER + HASH) & PIED DE PAGE
+       ========================================================================== */
+    function renderHeader() {
+      const header = document.getElementById("site-header");
+      header.innerHTML = `
+        <div class="container">
+          <div class="header-top">
+            <div>
+              <div class="institution-line">
+                <span class="institution-acronym">${escapeHtml(CONFIG.institution)}</span>
+                <span class="header-badge">${escapeHtml(CONFIG.level)} &bull; Projet 5</span>
+              </div>
+              <div class="institution-subtitle">${escapeHtml(CONFIG.institutionSubtitle)}</div>
+            </div>
+            <button type="button" class="btn-header-cta" id="btn-header-deposit">
+              Accéder au dépôt &rarr;
+            </button>
+          </div>
+          <h1 class="hero-title">${escapeHtml(CONFIG.title)}</h1>
+          <p class="hero-subtitle">${escapeHtml(CONFIG.headerSubtitle)}</p>
+          <div class="meta-strip">
+            <div class="meta-items">
+              <span class="meta-item"><strong>Bases :</strong>EuroSAT &bull; BigEarthNet</span>
+              <span class="meta-item"><strong>Échéance :</strong>Avant le 30 mai 2027 (29 mai à 23h59)</span>
+              <span class="meta-item"><strong>Modèles :</strong>DINOv2 / ViT &bull; Jev &amp; Laya</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-header-deposit").addEventListener("click", () => {
+        activateTab("depot", true);
+      });
+    }
+
+    function renderTabsNav() {
+      const tablist = document.getElementById("tablist");
+      tablist.innerHTML = TABS.map((t, i) => `
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          id="tab-${t.id}"
+          aria-controls="panel-${t.id}"
+          aria-selected="${i === 0 ? "true" : "false"}"
+          tabindex="${i === 0 ? "0" : "-1"}"
+          data-tab-id="${t.id}"
+        >
+          ${escapeHtml(t.label)}
+        </button>
+      `).join("");
+
+      const buttons = Array.from(tablist.querySelectorAll('[role="tab"]'));
+      buttons.forEach((btn, idx) => {
+        btn.addEventListener("click", () => activateTab(btn.dataset.tabId, false));
+        btn.addEventListener("keydown", (e) => {
+          let targetIdx = null;
+          if (e.key === "ArrowRight") targetIdx = (idx + 1) % buttons.length;
+          else if (e.key === "ArrowLeft") targetIdx = (idx - 1 + buttons.length) % buttons.length;
+          else if (e.key === "Home") targetIdx = 0;
+          else if (e.key === "End") targetIdx = buttons.length - 1;
+
+          if (targetIdx !== null) {
+            e.preventDefault();
+            activateTab(buttons[targetIdx].dataset.tabId, false);
+            buttons[targetIdx].focus();
+          }
+        });
+      });
+    }
+
+    function activateTab(tabId, scrollToTabs) {
+      const valid = TABS.some((t) => t.id === tabId) ? tabId : TABS[0].id;
+      document.querySelectorAll('[role="tab"]').forEach((btn) => {
+        const selected = btn.dataset.tabId === valid;
+        btn.setAttribute("aria-selected", selected ? "true" : "false");
+        btn.setAttribute("tabindex", selected ? "0" : "-1");
+      });
+      document.querySelectorAll('[role="tabpanel"]').forEach((panel) => {
+        panel.hidden = panel.id !== `panel-${valid}`;
+      });
+      if (window.location.hash !== `#${valid}`) {
+        try {
+          history.replaceState(null, "", `#${valid}`);
+        } catch (err) {
+          // ignore
+        }
+      }
+      if (scrollToTabs) {
+        const bar = document.querySelector(".tabs-bar");
+        if (bar) bar.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function renderFooter() {
+      const footer = document.getElementById("site-footer");
+      footer.innerHTML = `
+        <div class="container">
+          ${escapeHtml(CONFIG.institution)} — ${escapeHtml(CONFIG.institutionSubtitle)} &bull; ${escapeHtml(CONFIG.level)} &bull; Projet 5 : GeoAI Active Learning &bull; Échéance : avant le 30 mai 2027
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       ONGLET 1 : PRÉSENTATION
+       ========================================================================== */
+    function renderPresentation() {
+      const panel = document.getElementById("panel-presentation");
+
+      const datasetsHtml = CONFIG.datasets.map((ds) => `
+        <article class="dataset-card">
+          <span class="dataset-tag">${escapeHtml(ds.tag)}</span>
+          <h3>${escapeHtml(ds.name)}</h3>
+          <p>${escapeHtml(ds.description)}</p>
+        </article>
+      `).join("");
+
+      const cycleNodesHtml = CONFIG.activeLearningCycle.map((c, idx) => `
+        <button
+          type="button"
+          class="cycle-node"
+          data-step="${c.step}"
+          aria-pressed="${idx === 0 ? "true" : "false"}"
+        >
+          <div class="cycle-node-top">
+            <span class="cycle-step-badge">Étape ${c.step}</span>
+            <span class="cycle-arrow" aria-hidden="true">${idx < CONFIG.activeLearningCycle.length - 1 ? "→" : "↻"}</span>
+          </div>
+          <span class="cycle-node-title">${escapeHtml(c.title)}</span>
+          <span class="cycle-node-hint">${escapeHtml(c.hint)}</span>
+        </button>
+      `).join("");
+
+      const strategiesRowsHtml = CONFIG.comparisonStrategies.map((s) => `
+        <tr>
+          <td><strong>${escapeHtml(s.strategy)}</strong></td>
+          <td>${escapeHtml(s.signal)}</td>
+          <td><span class="phase-tag">${escapeHtml(s.role)}</span></td>
+        </tr>
+      `).join("");
+
+      const filterButtonsHtml = CONFIG.methodologyPhases.map((p, idx) => `
+        <button
+          type="button"
+          class="filter-btn"
+          data-phase="${escapeHtml(p.id)}"
+          aria-pressed="${idx === 0 ? "true" : "false"}"
+        >
+          ${escapeHtml(p.label)}
+        </button>
+      `).join("");
+
+      const methodItemsHtml = CONFIG.methodology.map((m) => `
+        <li class="method-item" data-phase="${escapeHtml(m.phase)}">
+          <span class="method-num" aria-hidden="true">${m.num}</span>
+          <div class="method-body">
+            <div class="method-top">
+              <strong>${escapeHtml(m.title)}</strong>
+              <span class="phase-tag">${escapeHtml(m.phaseLabel)}</span>
+            </div>
+            <p>${escapeHtml(m.detail)}</p>
+          </div>
+        </li>
+      `).join("");
+
+      panel.innerHTML = `
+        <div class="grid-2">
+          <article class="card">
+            <h2 class="section-heading"><span class="accent-bar"></span>1. Contexte</h2>
+            <p>${escapeHtml(CONFIG.context)}</p>
+          </article>
+          <article class="card">
+            <h2 class="section-heading"><span class="accent-bar"></span>2. Objectif du projet</h2>
+            <p>${escapeHtml(CONFIG.objective)}</p>
+          </article>
+        </div>
+
+        <div class="expected-box">
+          <h3>Résultat attendu</h3>
+          <p>${escapeHtml(CONFIG.expectedResult)}</p>
+        </div>
+
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>Bases de données mobilisées</h2>
+          <div class="grid-2">${datasetsHtml}</div>
+        </article>
+
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>Cycle interactif d'Active Learning (6 étapes)</h2>
+          <p>Cliquez sur une étape du cycle pour afficher son rôle précis, ses entrées et ses sorties.</p>
+          <div class="cycle-wrapper">
+            <div class="cycle-grid">${cycleNodesHtml}</div>
+            <div class="cycle-loop-note">Boucle itérative : Réentraînement (6) → Inférence sur le pool masqué (2) jusqu'au budget d'annotation cible</div>
+          </div>
+          <div class="cycle-detail" id="cycle-detail" aria-live="polite"></div>
+        </article>
+
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>Stratégies de sélection comparées</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Stratégie</th>
+                  <th>Signal principal exploité</th>
+                  <th>Rôle dans l'évaluation</th>
+                </tr>
+              </thead>
+              <tbody>${strategiesRowsHtml}</tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>3. Méthodologie en 8 étapes</h2>
+          <div class="filter-bar" role="group" aria-label="Filtrer la méthodologie par phase">
+            ${filterButtonsHtml}
+          </div>
+          <ol class="method-list">${methodItemsHtml}</ol>
+        </article>
+      `;
+
+      // Interactions du cycle d'Active Learning
+      const detailEl = document.getElementById("cycle-detail");
+      const cycleBtns = panel.querySelectorAll(".cycle-node");
+
+      function showCycleStep(stepNum) {
+        const item = CONFIG.activeLearningCycle.find((c) => c.step === Number(stepNum)) || CONFIG.activeLearningCycle[0];
+        cycleBtns.forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.step) === item.step ? "true" : "false"));
+        detailEl.innerHTML = `
+          <h3>Étape ${item.step} — ${escapeHtml(item.title)}</h3>
+          <p style="margin:0;"><strong>Rôle :</strong> ${escapeHtml(item.role)}</p>
+          <div class="io-grid">
+            <div class="io-box"><strong>Entrées</strong>${escapeHtml(item.inputs)}</div>
+            <div class="io-box"><strong>Sorties</strong>${escapeHtml(item.outputs)}</div>
+          </div>
+        `;
+      }
+
+      cycleBtns.forEach((b) => {
+        b.addEventListener("click", () => showCycleStep(b.dataset.step));
+      });
+      showCycleStep(1);
+
+      // Filtres méthodologie
+      const filterBtns = panel.querySelectorAll(".filter-btn");
+      const methodItems = panel.querySelectorAll(".method-item");
+      filterBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const phase = btn.dataset.phase;
+          filterBtns.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+          methodItems.forEach((li) => {
+            li.hidden = phase !== "all" && li.dataset.phase !== phase;
+          });
+        });
+      });
+    }
+
+    /* ==========================================================================
+       ONGLET 2 : ÉCHÉANCES
+       ========================================================================== */
+    function renderTimeline() {
+      const panel = document.getElementById("panel-echeances");
+      const now = Date.now();
+      const startTs = new Date(CONFIG.startDate).getTime();
+      const endTs = new Date(CONFIG.deadlineISO).getTime();
+
+      let pct = 0;
+      let statusText = "Avant démarrage";
+      if (now >= endTs) {
+        pct = 100;
+        statusText = "Clôturé (100 %)";
+      } else if (now >= startTs) {
+        pct = Math.max(0, Math.min(100, Math.round(((now - startTs) / (endTs - startTs)) * 100)));
+        statusText = `En cours (${pct} %)`;
+      }
+
+      let nextAssigned = false;
+      const computed = CONFIG.milestones.map((m) => {
+        const mTs = new Date(m.dateISO).getTime();
+        const diffDays = Math.ceil((mTs - now) / (1000 * 60 * 60 * 24));
+        let status = "À venir";
+        let statusClass = "status-upcoming";
+        let daysText = diffDays > 0 ? `Dans ${diffDays} jour${diffDays > 1 ? "s" : ""}` : "Échéance passée";
+
+        if (now > mTs) {
+          status = "Terminé";
+          statusClass = "status-done";
+        } else if (!nextAssigned) {
+          status = "Prochain";
+          statusClass = "status-next";
+          nextAssigned = true;
+        }
+        return { ...m, status, statusClass, daysText };
+      });
+
+      const timelineHtml = computed.map((m) => `
+        <li class="timeline-item ${m.isFinal ? "is-final" : ""}">
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="timeline-meta">
+            <span class="timeline-date">${escapeHtml(m.displayDate)}</span>
+            <span class="status-badge ${m.statusClass}">${escapeHtml(m.status)}</span>
+          </div>
+          <h3 class="timeline-title">${escapeHtml(m.title)}</h3>
+          <p class="timeline-desc">${escapeHtml(m.description)}</p>
+          <div class="days-left">${escapeHtml(m.daysText)}</div>
+        </li>
+      `).join("");
+
+      const rowsHtml = computed.map((m) => `
+        <tr>
+          <td style="white-space:nowrap;"><strong>${escapeHtml(m.displayDate)}</strong></td>
+          <td><strong>${escapeHtml(m.title)}</strong></td>
+          <td>${escapeHtml(m.description)}</td>
+          <td style="white-space:nowrap;">
+            <span class="status-badge ${m.statusClass}">${escapeHtml(m.status)}</span>
+            <div class="days-left">${escapeHtml(m.daysText)}</div>
+          </td>
+        </tr>
+      `).join("");
+
+      panel.innerHTML = `
+        <article class="card">
+          <div class="progress-header">
+            <span>Progression temporelle (Projet 5)</span>
+            <span>${escapeHtml(statusText)}</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" style="width: ${pct}%;"></div>
+          </div>
+          <div class="progress-dates">
+            <span>Début : 29 décembre 2026</span>
+            <span>Échéance : ${escapeHtml(CONFIG.deadlineLabel)}</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>Frise chronologique des 5 jalons</h2>
+          <ol class="timeline">${timelineHtml}</ol>
+        </article>
+
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>Tableau récapitulatif des jalons</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date cible</th>
+                  <th>Jalon</th>
+                  <th>Livrables / Objectifs</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </article>
+      `;
+    }
+
+    /* ==========================================================================
+       ONGLET 3 : BARÈME, GRILLE & SIMULATEUR D'AUTO-ÉVALUATION
+       ========================================================================== */
+    function renderRubric() {
+      const panel = document.getElementById("panel-bareme");
+      const totalPts = CONFIG.gradingCriteria.reduce((acc, c) => acc + c.points, 0);
+
+      const barsHtml = CONFIG.gradingCriteria.map((c) => {
+        const pct = Math.round((c.points / totalPts) * 100);
+        return `
+          <div>
+            <div class="bar-row-head">
+              <span><strong>${escapeHtml(c.label)}</strong></span>
+              <span class="bar-row-pts">${c.points} / ${totalPts} pts (${pct} %)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: ${pct}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const summaryRowsHtml = CONFIG.gradingCriteria.map((c) => {
+        const pct = Math.round((c.points / totalPts) * 100);
+        return `
+          <tr>
+            <td><strong>${escapeHtml(c.label)}</strong></td>
+            <td class="num-col">${c.points} pts</td>
+            <td class="num-col">${pct} %</td>
+          </tr>
+        `;
+      }).join("");
+
+      const headCols = CONFIG.rubricLevels.map((l, i) => `
+        <th class="lvl-${i}" style="min-width:175px;">${escapeHtml(l.label)}</th>
+      `).join("");
+
+      const matrixRowsHtml = CONFIG.gradingCriteria.map((c) => {
+        const cells = CONFIG.rubricLevels.map((l) => {
+          const ptsVal = c.points * l.ratio;
+          return `
+            <td class="rubric-cell">
+              <button
+                type="button"
+                class="rubric-btn"
+                data-crit-id="${escapeHtml(c.id)}"
+                data-score="${ptsVal}"
+                data-level-label="${escapeHtml(l.label)}"
+                aria-pressed="false"
+              >
+                <div>${escapeHtml(c.descriptors[l.id])}</div>
+                <span class="rubric-btn-pts">${formatScore(ptsVal)} / ${c.points} pts</span>
+              </button>
+            </td>
+          `;
+        }).join("");
+
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(c.label)}</strong>
+              <div style="font-size:0.8rem;font-weight:700;color:var(--red);margin-top:0.25rem;">Max : ${c.points} pts</div>
+            </td>
+            ${cells}
+          </tr>
+        `;
+      }).join("");
+
+      panel.innerHTML = `
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>Répartition des points (Total vérifié : ${totalPts} / ${totalPts})</h2>
+          <div class="bars-list">${barsHtml}</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Critère d'évaluation</th>
+                  <th class="num-col">Points</th>
+                  <th class="num-col">Pondération</th>
+                </tr>
+              </thead>
+              <tbody>${summaryRowsHtml}</tbody>
+              <tfoot>
+                <tr>
+                  <td>Total</td>
+                  <td class="num-col">${totalPts} / ${totalPts}</td>
+                  <td class="num-col">100 %</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>Grille critériée &amp; simulateur d'auto-évaluation</h2>
+          <div class="sim-banner">
+            <div>
+              <div style="font-weight:700;color:var(--navy);">Estimation indicative de votre note</div>
+              <div style="font-size:0.84rem;color:var(--text-muted);">Outil fonctionnant uniquement en local à titre indicatif (aucune donnée transmise). Cliquez sur un niveau par critère.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.85rem;flex-wrap:wrap;">
+              <div class="sim-score"><span id="sim-total">0</span> / ${totalPts}</div>
+              <button type="button" class="btn-secondary" id="btn-sim-reset">Réinitialiser</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="min-width:215px;">Critère</th>
+                  ${headCols}
+                </tr>
+              </thead>
+              <tbody>${matrixRowsHtml}</tbody>
+            </table>
+          </div>
+          <div class="sim-breakdown" id="sim-breakdown"></div>
+        </article>
+      `;
+
+      const selections = {};
+      const totalEl = document.getElementById("sim-total");
+      const breakdownEl = document.getElementById("sim-breakdown");
+      const allBtns = panel.querySelectorAll(".rubric-btn");
+
+      function updateSimulator() {
+        const sum = Object.values(selections).reduce((acc, s) => acc + s.score, 0);
+        totalEl.textContent = formatScore(sum);
+        breakdownEl.innerHTML = CONFIG.gradingCriteria.map((c, idx) => {
+          const sel = selections[c.id];
+          const text = sel ? `C${idx + 1} : ${formatScore(sel.score)} / ${c.points}` : `C${idx + 1} : — / ${c.points}`;
+          return `<span class="sim-chip">${escapeHtml(text)}</span>`;
+        }).join("");
+      }
+
+      allBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cid = btn.dataset.critId;
+          const wasPressed = btn.getAttribute("aria-pressed") === "true";
+          panel.querySelectorAll(`.rubric-btn[data-crit-id="${cid}"]`).forEach((b) => {
+            b.setAttribute("aria-pressed", "false");
+          });
+          if (wasPressed) {
+            delete selections[cid];
+          } else {
+            btn.setAttribute("aria-pressed", "true");
+            selections[cid] = { score: parseFloat(btn.dataset.score) };
+          }
+          updateSimulator();
+        });
+      });
+
+      document.getElementById("btn-sim-reset").addEventListener("click", () => {
+        Object.keys(selections).forEach((k) => delete selections[k]);
+        allBtns.forEach((b) => b.setAttribute("aria-pressed", "false"));
+        updateSimulator();
+        showToast("Simulateur réinitialisé.");
+      });
+
+      updateSimulator();
+    }
+
+    /* ==========================================================================
+       ONGLET 4 : DÉPÔT, COMPTE À REBOURS, NOMMAGE & CHECKLIST
+       ========================================================================== */
+    function renderDepositTab() {
+      const panel = document.getElementById("panel-depot");
+      const safeUrl = sanitizeDepositUrl(CONFIG.depositUrl);
+      const hasUrl = Boolean(safeUrl);
+
+      const depositHtml = hasUrl
+        ? `
+          <div class="url-display">${escapeHtml(safeUrl)}</div>
+          <div class="btn-row">
+            <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary">
+              Ouvrir le dossier de dépôt Google Drive
+            </a>
+            <button type="button" class="btn-secondary" id="btn-copy-drive">
+              Copier le lien
+            </button>
+          </div>
+          <p class="subtle-note">Aucun téléversement ni authentification serveur n'est simulé sur cette page : déposez vos fichiers directement dans le dossier Google Drive partagé.</p>
+        `
+        : `
+          <div class="warning-box" role="alert">
+            Attention : aucun lien de dépôt n'est encore configuré. Contactez votre enseignant.
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" disabled>
+              Ouvrir le dossier de dépôt Google Drive
+            </button>
+          </div>
+        `;
+
+      panel.innerHTML = `
+        <div class="countdown-box" id="countdown-box">
+          <span class="countdown-pill" id="countdown-pill">Dépôt ouvert</span>
+          <h2 class="countdown-title" id="countdown-title">Temps restant avant la clôture du dépôt</h2>
+          <div class="countdown-grid" id="countdown-grid">
+            <div class="cd-unit">
+              <span class="cd-value" id="cd-days">00</span>
+              <span class="cd-label">Jours</span>
+            </div>
+            <div class="cd-unit">
+              <span class="cd-value" id="cd-hours">00</span>
+              <span class="cd-label">Heures</span>
+            </div>
+            <div class="cd-unit">
+              <span class="cd-value" id="cd-minutes">00</span>
+              <span class="cd-label">Minutes</span>
+            </div>
+            <div class="cd-unit">
+              <span class="cd-value" id="cd-seconds">00</span>
+              <span class="cd-label">Secondes</span>
+            </div>
+          </div>
+          <div class="closed-alert" id="closed-alert" role="alert" hidden>
+            Clôturé — La date limite de dépôt est dépassée
+          </div>
+          <p class="countdown-note">${escapeHtml(CONFIG.deadlineLabel)}</p>
+        </div>
+
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>Dépôt des livrables (Google Drive)</h2>
+          ${depositHtml}
+        </article>
+
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>Générateur de noms de fichiers</h2>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="inp-group">Numéro de groupe</label>
+              <input type="text" id="inp-group" class="text-input" value="G01" autocomplete="off">
+            </div>
+            <div class="form-field">
+              <label for="inp-class">Classe</label>
+              <input type="text" id="inp-class" class="text-input" value="ING2-1" autocomplete="off">
+            </div>
+            <div class="form-field">
+              <label for="inp-names">Noms du binôme / équipe</label>
+              <input type="text" id="inp-names" class="text-input" value="Nom1_Nom2" autocomplete="off">
+            </div>
+          </div>
+          <div class="file-list" id="generated-files"></div>
+          <button type="button" class="btn-secondary" id="btn-copy-all">Tout copier</button>
+        </article>
+
+        <article class="card">
+          <h2 class="section-heading"><span class="accent-bar"></span>Checklist avant dépôt (${CONFIG.checklist.length} points)</h2>
+          <div class="progress-track" role="progressbar" id="chk-bar-wrap" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" id="chk-bar-fill" style="width: 0%;"></div>
+          </div>
+          <ul class="checklist" id="checklist-list"></ul>
+          <div class="checklist-footer">
+            <span id="chk-count">0 / ${CONFIG.checklist.length} points cochés</span>
+            <button type="button" class="btn-secondary" id="btn-chk-reset">Tout décocher</button>
+          </div>
+        </article>
+      `;
+
+      if (hasUrl) {
+        document.getElementById("btn-copy-drive").addEventListener("click", () => {
+          copyToClipboard(safeUrl, "Lien Google Drive copié !");
+        });
+      }
+
+      initNamingGenerator();
+      initChecklist();
+      startCountdown();
+    }
+
+    function initNamingGenerator() {
+      const grpInp = document.getElementById("inp-group");
+      const clsInp = document.getElementById("inp-class");
+      const namesInp = document.getElementById("inp-names");
+      const listEl = document.getElementById("generated-files");
+      const copyAllBtn = document.getElementById("btn-copy-all");
+
+      let currentFilenames = [];
+
+      function update() {
+        const grp = sanitizeToken(grpInp.value, "G01");
+        const cls = sanitizeToken(clsInp.value, "ING2-1");
+        const names = sanitizeToken(namesInp.value, "Nom1_Nom2");
+
+        currentFilenames = CONFIG.deliverableTypes.map((d) => ({
+          label: d.label,
+          name: `${CONFIG.namingPrefix}_${grp}_${cls}_${names}_${d.suffix}`
+        }));
+
+        listEl.innerHTML = currentFilenames.map((item) => `
+          <div class="file-row">
+            <div>
+              <div class="file-label">${escapeHtml(item.label)}</div>
+              <code class="file-code">${escapeHtml(item.name)}</code>
+            </div>
+            <button type="button" class="btn-copy-xs" data-copy="${escapeHtml(item.name)}">Copier</button>
+          </div>
+        `).join("");
+
+        listEl.querySelectorAll(".btn-copy-xs").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            copyToClipboard(btn.dataset.copy, `Nom copié : ${btn.dataset.copy}`);
+          });
+        });
+      }
+
+      copyAllBtn.addEventListener("click", () => {
+        const allText = currentFilenames.map((i) => i.name).join("\n");
+        copyToClipboard(allText, "Tous les noms de fichiers copiés !");
+      });
+
+      grpInp.addEventListener("input", update);
+      clsInp.addEventListener("input", update);
+      namesInp.addEventListener("input", update);
+      update();
+    }
+
+    function initChecklist() {
+      const listEl = document.getElementById("checklist-list");
+      const countEl = document.getElementById("chk-count");
+      const fillEl = document.getElementById("chk-bar-fill");
+      const wrapEl = document.getElementById("chk-bar-wrap");
+      const resetBtn = document.getElementById("btn-chk-reset");
+
+      let state = {};
+      try {
+        const raw = localStorage.getItem(CHECKLIST_STORAGE_KEY);
+        if (raw) state = JSON.parse(raw) || {};
+      } catch (err) {
+        state = {};
+      }
+
+      function persist() {
+        try {
+          localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Stockage local indisponible
+        }
+      }
+
+      function renderItems() {
+        let checkedCount = 0;
+        listEl.innerHTML = CONFIG.checklist.map((item) => {
+          const isChecked = Boolean(state[item.id]);
+          if (isChecked) checkedCount++;
+          return `
+            <li class="checklist-item ${isChecked ? "is-checked" : ""}">
+              <input type="checkbox" id="${escapeHtml(item.id)}" ${isChecked ? "checked" : ""}>
+              <label for="${escapeHtml(item.id)}">${escapeHtml(item.text)}</label>
+            </li>
+          `;
+        }).join("");
+
+        const pct = CONFIG.checklist.length > 0 ? Math.round((checkedCount / CONFIG.checklist.length) * 100) : 0;
+        countEl.textContent = `${checkedCount} / ${CONFIG.checklist.length} points cochés (${pct} %)`;
+        fillEl.style.width = `${pct}%`;
+        wrapEl.setAttribute("aria-valuenow", String(pct));
+
+        listEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+          cb.addEventListener("change", () => {
+            state[cb.id] = cb.checked;
+            persist();
+            renderItems();
+          });
+        });
+      }
+
+      resetBtn.addEventListener("click", () => {
+        state = {};
+        persist();
+        renderItems();
+        showToast("Checklist réinitialisée.");
+      });
+
+      renderItems();
+    }
+
+    function startCountdown() {
+      const box = document.getElementById("countdown-box");
+      const pill = document.getElementById("countdown-pill");
+      const title = document.getElementById("countdown-title");
+      const closedAlert = document.getElementById("closed-alert");
+
+      const elD = document.getElementById("cd-days");
+      const elH = document.getElementById("cd-hours");
+      const elM = document.getElementById("cd-minutes");
+      const elS = document.getElementById("cd-seconds");
+
+      const deadlineTs = new Date(CONFIG.deadlineISO).getTime();
+
+      function tick() {
+        const diff = deadlineTs - Date.now();
+        if (diff <= 0) {
+          box.classList.add("is-closed");
+          pill.textContent = "Clôturé";
+          title.textContent = "Date limite de dépôt dépassée";
+          closedAlert.hidden = false;
+          elD.textContent = "00";
+          elH.textContent = "00";
+          elM.textContent = "00";
+          elS.textContent = "00";
+          clearInterval(window.__p5CdTimer);
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        elD.textContent = String(days).padStart(2, "0");
+        elH.textContent = String(hours).padStart(2, "0");
+        elM.textContent = String(minutes).padStart(2, "0");
+        elS.textContent = String(seconds).padStart(2, "0");
+      }
+
+      tick();
+      clearInterval(window.__p5CdTimer);
+      window.__p5CdTimer = setInterval(tick, 1000);
+    }
+
+    /* ==========================================================================
+       INITIALISATION
+       ========================================================================== */
+    document.addEventListener("DOMContentLoaded", () => {
+      renderHeader();
+      renderTabsNav();
+      renderPresentation();
+      renderTimeline();
+      renderRubric();
+      renderDepositTab();
+      renderFooter();
+
+      const initialHash = window.location.hash.replace("#", "");
+      if (TABS.some((t) => t.id === initialHash)) {
+        activateTab(initialHash, false);
+      }
+    });
+  </script>
+</body>
+</html>
